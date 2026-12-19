@@ -1,0 +1,150 @@
+{
+  "metadata": {
+    "domain": "GCEM College Information and Academic Assistance",
+    "institution": "Gopalan College of Engineering and Management (Autonomous), Whitefield, Bengaluru",
+    "note": "Published GCEM details and VTU 2022/2025 baseline rules are used here. Entries marked [Verify] should be checked against the latest autonomous GCEM handbook or exam cell circular."
+  },
+  "start_node": "home",
+  "nodes": {
+    "home": {
+      "title": "GCEM Student Assistant Home",
+      "category": "Root",
+      "keywords": ["gcem", "gopalan", "college", "whitefield", "bengaluru", "autonomous", "vtu", "home", "overview"],
+      "summary": "Gopalan College of Engineering and Management (GCEM) is an Autonomous Institution in Whitefield, Bengaluru affiliated with VTU Belagavi. Ask about admissions, academics, campus life, or support.",
+      "neighbors": ["admissions", "academics", "campus_life", "support_contact"]
+    },
+    "admissions": {
+      "title": "Admissions Overview",
+      "category": "Admissions",
+      "keywords": ["admission", "admissions", "apply", "kcet", "comedk", "management", "quota", "application", "form", "documents", "eligibility", "branches"],
+      "summary": "GCEM fills government-quota seats through KEA/KCET and institutional/management-quota seats directly. The published application form fee is Rs. 500 via college office or Demand Draft. Check eligibility, required documents, and offered branches.",
+      "neighbors": ["eligibility", "admission_documents", "branches"]
+    },
+    "eligibility": {
+      "title": "B.E. Admission Eligibility",
+      "category": "Admissions",
+      "keywords": ["eligibility", "puc", "12th", "marks", "percentage", "aggregate", "physics", "mathematics", "kcet", "comedk", "jee", "sc", "st", "obc"],
+      "summary": "Candidates must pass Karnataka 2nd PUC / 12th standard with Physics and Mathematics compulsory plus one optional subject (Chemistry, Bio-technology, Biology, Electronics, or Computer Science), scoring at least 45% aggregate (40% for Karnataka SC/ST/OBC candidates), and qualify in CET, COMEDK, or JEE.",
+      "neighbors": []
+    },
+    "admission_documents": {
+      "title": "Documents Required for Admission",
+      "category": "Admissions",
+      "keywords": ["admission", "documents", "certificates", "marks", "card", "transfer", "migration", "caste", "income", "aadhaar", "photos", "xerox", "scan"],
+      "summary": "Required originals: CET/COMEDK admission order and result sheet, 10th and 12th marks cards, Transfer Certificate, Study & Conduct Certificate, Caste/Income Certificate (if applicable), Migration Certificate (if applicable), Aadhaar copy, and 5 passport + 5 stamp-size photos, plus 2 xerox sets and JPG scans under 500 KB.",
+      "neighbors": []
+    },
+    "branches": {
+      "title": "Engineering Branches Offered",
+      "category": "Admissions",
+      "keywords": ["branches", "courses", "departments", "cse", "aiml", "data", "science", "ece", "ise", "aeronautical", "engineering", "ugcet"],
+      "summary": "KEA's UGCET-2026 list for GCEM (code E201) includes: Computer Science & Engineering, CSE (AI & ML), CSE (Data Science), Electronics & Communication Engineering, Information Science & Engineering, and Aeronautical Engineering. [Verify additional programmes with the college office.]",
+      "neighbors": []
+    },
+    "academics": {
+      "title": "Academics & Examinations Hub",
+      "category": "Academics",
+      "keywords": ["academics", "academic", "attendance", "shortage", "exam", "exams", "revaluation", "cie", "internals", "lab", "labs", "practicals"],
+      "summary": "Covers academic policies including course-wise attendance thresholds, shortage rules, exams, CIE internals, revaluation steps, and lab requirements.",
+      "neighbors": ["attendance", "exams", "labs_practicals"]
+    },
+    "attendance": {
+      "title": "Minimum Attendance Requirement",
+      "category": "Academics",
+      "keywords": ["attendance", "minimum", "85", "percent", "shortage", "condonation", "course", "rule", "vtu", "per"],
+      "summary": "Under VTU 2022/2025 baseline regulations, students need a minimum of 85% attendance in each course separately (high attendance in one subject cannot offset another). A shortage between 75% and below 85% may qualify for condonation. [Verify autonomous updates with your GCEM department.]",
+      "neighbors": ["condonation", "nsar_dx_grade"]
+    },
+    "condonation": {
+      "title": "Attendance Shortage Condonation",
+      "category": "Academics",
+      "keywords": ["attendance", "shortage", "condonation", "medical", "certificate", "75", "85", "nss", "ncc", "sports", "cultural", "principal", "approval"],
+      "summary": "Under VTU baseline rules, an attendance shortage of up to 10 percentage points (75% to below 85%) may be condoned on documented medical grounds, NSS/NCC, university sports, or cultural events. The application with valid certificates must be recommended by the Principal before semester end. Approval is not automatic.",
+      "neighbors": []
+    },
+    "nsar_dx_grade": {
+      "title": "Severe Attendance Shortage (Below 75%)",
+      "category": "Academics",
+      "keywords": ["attendance", "shortage", "below", "75", "nsar", "dx", "grade", "detained", "repeat", "ineligible", "condonation"],
+      "summary": "Under VTU baseline rules, falling below 75% attendance exceeds the 10% condonation limit. The student becomes ineligible for the Semester End Examination (SEE) in that course (DX grade / NSAR status) and must repeat the course when offered again.",
+      "neighbors": []
+    },
+    "exams": {
+      "title": "Semester End Examinations (SEE)",
+      "category": "Academics",
+      "keywords": ["exam", "exams", "see", "semester", "end", "hall", "ticket", "cie", "internals", "revaluation", "attendance", "eligibility"],
+      "summary": "To appear for a Semester End Examination (SEE), students must satisfy both attendance and CIE internal assessment requirements. See related topics for CIE internals and revaluation steps. [Verify exact autonomous exam timetables and fees with the GCEM Exam Cell.]",
+      "neighbors": ["cie_internals", "revaluation"]
+    },
+    "cie_internals": {
+      "title": "CIE Internal Assessment",
+      "category": "Academics",
+      "keywords": ["cie", "internal", "internals", "assessment", "marks", "test", "attendance", "shortage"],
+      "summary": "Continuous Internal Evaluation (CIE) marks and attendance are tracked independently. Strong CIE marks cannot cancel out an attendance shortage for exam eligibility. [Verify exact weightage split in your autonomous scheme handbook.]",
+      "neighbors": []
+    },
+    "revaluation": {
+      "title": "Revaluation & Photocopy Workflow",
+      "category": "Academics",
+      "keywords": ["exam", "revaluation", "reevaluation", "photocopy", "answer", "script", "rechecking", "marks", "fee", "portal", "deadline"],
+      "summary": "General workflow: (1) check published results, (2) apply for answer-script photocopy or revaluation on the exam portal, (3) pay the prescribed fee, and (4) submit before the notified deadline. [Verify exact autonomous GCEM fees, windows, and portal link with the Exam Cell.]",
+      "neighbors": []
+    },
+    "labs_practicals": {
+      "title": "Laboratory & Practical Attendance",
+      "category": "Academics",
+      "keywords": ["lab", "labs", "practical", "practicals", "theory", "attendance", "separate", "record"],
+      "summary": "Practical lab sessions are tracked separately from theory lectures. Students must satisfy the minimum attendance requirement in both theory and lab components of a subject.",
+      "neighbors": []
+    },
+    "campus_life": {
+      "title": "Campus Life & Facilities",
+      "category": "Campus",
+      "keywords": ["campus", "rules", "discipline", "hostel", "facilities", "placements", "jobs", "training"],
+      "summary": "Information on campus rules and discipline, hostel facilities, and placement support at GCEM.",
+      "neighbors": ["rules_discipline", "hostel_facilities", "placements"]
+    },
+    "rules_discipline": {
+      "title": "Campus Rules & Discipline",
+      "category": "Campus",
+      "keywords": ["rules", "discipline", "id", "card", "dress", "phone", "cell", "mobile", "fine", "permission", "late"],
+      "summary": "Per GCEM's published rules: display your ID card at all times, dress neatly and decently, and do not leave campus during working hours without written permission from mentor/HOD and Principal. Cell phones are prohibited in academic areas (confiscation or Rs. 1,000 fine). Late arrival counts as absence.",
+      "neighbors": []
+    },
+    "hostel_facilities": {
+      "title": "Hostel Facilities",
+      "category": "Campus",
+      "keywords": ["hostel", "rooms", "furnished", "attached", "bathroom", "accommodation", "stay", "mess", "fees"],
+      "summary": "GCEM provides hostel facilities with furnished rooms and attached bathrooms. [Verify current hostel fees, mess charges, and vacancy with the college office.]",
+      "neighbors": []
+    },
+    "placements": {
+      "title": "Placements & Training",
+      "category": "Campus",
+      "keywords": ["placement", "placements", "training", "jobs", "companies", "recruiters", "package", "internship", "career"],
+      "summary": "Students complete internships as part of the curriculum alongside placement preparation support. [Verify current recruiter list, eligibility criteria, and placement statistics directly with the GCEM Training & Placement Cell.]",
+      "neighbors": []
+    },
+    "support_contact": {
+      "title": "Student Support & Contact",
+      "category": "Support",
+      "keywords": ["support", "help", "scholarship", "scholarships", "grievance", "ragging", "contact", "email", "phone", "address"],
+      "summary": "Reach scholarship guidance, grievance redressal, anti-ragging committee info, and official GCEM contact details.",
+      "neighbors": ["scholarships", "grievance_contact"]
+    },
+    "scholarships": {
+      "title": "Scholarships",
+      "category": "Support",
+      "keywords": ["scholarship", "scholarships", "financial", "aid", "fee", "concession", "ssp", "merit", "grant"],
+      "summary": "GCEM lists a dedicated scholarship section for eligible students. [Verify current state/SSP, merit, and institutional scholarship schemes, amounts, and deadlines with the college accounts/scholarship office.]",
+      "neighbors": []
+    },
+    "grievance_contact": {
+      "title": "Grievance Redressal & Official Contact",
+      "category": "Support",
+      "keywords": ["grievance", "complaint", "redressal", "ragging", "anti", "contact", "email", "phone", "address", "office", "location"],
+      "summary": "Address: #181/1, 182/1, Sonnenahalli, Hoodi Village, Behind SAP Labs, Whitefield Road, Bengaluru - 560048. Phone: (080) 42229748. Email: gcem@gopalancolleges.com. The college also operates an online grievance redressal mechanism and an Anti-Ragging Committee.",
+      "neighbors": []
+    }
+  }
+}

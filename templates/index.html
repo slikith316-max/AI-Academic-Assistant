@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>GCEM AI Academic Assistant</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">AI</div>
+      <div>
+        <h1>GCEM AI Academic Assistant</h1>
+        <p class="subtitle">BCS515B Prototype &bull; CO1–CO5 + Privacy, Memory &amp; Verification</p>
+      </div>
+    </div>
+    <div class="topbar-actions">
+      <span class="model-pill" id="modelPill">{{ model_name }}</span>
+      <button class="btn-secondary" id="toggleTraceBtn" type="button">Hide AI Trace</button>
+      <button class="btn-secondary" id="resetBtn" type="button">New Chat</button>
+    </div>
+  </header>
+
+  <main class="workspace" id="workspace">
+    <!-- LEFT: CHAT PANEL -->
+    <section class="chat-panel">
+      <div class="quick-prompts">
+        <span class="qp-label">Try CO1–CO5:</span>
+        <button class="chip" data-q="What is the minimum attendance rule and condonation policy?">CO2/CO3 Search</button>
+        <button class="chip" data-q="Who is eligible for SEE in cs501?">CO4/CO5 Open FOL</button>
+        <button class="chip" data-q="Why is Kiran not eligible for SEE in cs501?">CO5 DX/NSAR</button>
+        <button class="chip" data-q="My attendance is 79% and I have a medical certificate. Am I eligible for the exam?">Live Attendance Check</button>
+        <button class="chip" data-q="I already checked results and applied on the portal. What are the remaining revaluation steps?">CO5 Planner</button>
+        <button class="chip" data-q="My USN is 1GD23CS045, phone 9876543210, email student@example.com. What is the hostel info?">Privacy Redaction</button>
+      </div>
+
+      <div class="chat-log" id="chatLog">
+        <div class="msg bot">
+          <div class="msg-meta">
+            <span class="sender">GCEM Assistant</span>
+            <span class="badge verified">READY</span>
+          </div>
+          <div class="msg-body">
+            Welcome! Ask me anything about GCEM admissions, attendance rules, condonation, SEE eligibility, revaluation steps, hostel facilities, or campus rules. Click any quick button above to see <strong>CO1–CO5</strong> and our 3 innovations live in the <strong>AI Trace</strong> panel on the right.
+          </div>
+        </div>
+      </div>
+
+      <form class="composer" id="chatForm">
+        <input
+          type="text"
+          id="userInput"
+          placeholder="Ask about attendance, exam eligibility, revaluation steps..."
+          autocomplete="off"
+          maxlength="1000"
+        />
+        <button type="submit" id="sendBtn">Send</button>
+      </form>
+    </section>
+
+    <!-- RIGHT: AI TRACE SIDEBAR (FOR LIVE DEMOS & SCREENSHOTS) -->
+    <aside class="trace-panel" id="tracePanel">
+      <div class="trace-header">
+        <h2>AI Trace (CO1–CO5)</h2>
+        <span class="trace-sub">Live internals for your latest message</span>
+      </div>
+
+      <div class="trace-content" id="traceContent">
+        <div class="trace-empty">
+          Send a message to inspect:
+          <ul>
+            <li><strong>CO1:</strong> Intent, PII redaction &amp; memory compaction</li>
+            <li><strong>CO2 vs CO3:</strong> BFS, DFS &amp; A* node counts + g/h/f trace</li>
+            <li><strong>CO4 &amp; CO5:</strong> FOL unification &amp; backward-chaining proof</li>
+            <li><strong>CO5:</strong> STRIPS multi-step plan</li>
+            <li><strong>Guard:</strong> Verification score &amp; hallucination checks</li>
+          </ul>
+        </div>
+      </div>
+    </aside>
+  </main>
+
+  <script>
+    const STORAGE_KEY = "gcem_chatbot_session_id";
+    let sessionId = sessionStorage.getItem(STORAGE_KEY);
+    if (!sessionId) {
+      sessionId = (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : "sess_" + Date.now() + "_" + Math.random().toString(36).slice(2);
+      sessionStorage.setItem(STORAGE_KEY, sessionId);
+    }
+
+    const chatLog = document.getElementById("chatLog");
+    const chatForm = document.getElementById("chatForm");
+    const userInput = document.getElementById("userInput");
+    const sendBtn = document.getElementById("sendBtn");
+    const resetBtn = document.getElementById("resetBtn");
+    const toggleTraceBtn = document.getElementById("toggleTraceBtn");
+    const workspace = document.getElementById("workspace");
+    const traceContent = document.getElementById("traceContent");
+
+    function escapeHtml(str) {
+      return String(str ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#39;");
+    }
+
+    // Safe lightweight formatter (escapes HTML first to prevent XSS)
+   function formatInline(escaped) {
+      return escaped
+        .replace(/&lt;br\s*\/?&gt;/gi, "<br>")
+        .replace(/`([^`]+)`/g, "<code>$1</code>")
+        .replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>")
+        .replace(/(^|[^*])\*([^*\n]+)\*(?!\*)/g, "$1<em>$2</em>");
+    }
+
+    function formatMessage(text) {
+      const lines = escapeHtml(text).split(/\r?\n/);
+      const out = [];
+      let i = 0;
+
+      while (i < lines.length) {
+        const line = lines[i].trim();
+        const nextLine = (lines[i + 1] || "").trim();
+        const isTableHeader = line.includes("|") && nextLine.includes("|") &&
+          /^\|?[\s:|\-]+\|?$/.test(nextLine) && nextLine.includes("-");
+
+        if (isTableHeader) {
+          const splitCells = (row) => row
+            .replace(/^\||\|$/g, "")
+            .split("|")
+            .map(c => c.trim());
+
+          const headers = splitCells(line)
+            .map(c => `<th>${formatInline(c)}</th>`).join("");
+          i += 2;
+          const bodyRows = [];
+          while (i < lines.length && lines[i].trim().includes("|")) {
+            const cells = splitCells(lines[i].trim())
+              .map(c => `<td>${formatInline(c)}</td>`).join("");
+            bodyRows.push(`<tr>${cells}</tr>`);
+            i++;
+          }
+          out.push(`<table class="chat-table"><thead><tr>${headers}</tr></thead><tbody>${bodyRows.join("")}</tbody></table>`);
+        } else {
+          out.push(formatInline(lines[i]));
+          i++;
+        }
+      }
+
+      return out.join("<br>")
+        .replace(/(<br>)+(<table)/g, "$2")
+        .replace(/(<\/table>)(<br>)+/g, "$1");
+    }
+
+    function statusClass(status) {
+      if (status === "VERIFIED") return "verified";
+      if (status === "CAUTION") return "caution";
+      return "low";
+    }
+
+    function addUserBubble(text) {
+      const div = document.createElement("div");
+      div.className = "msg user";
+      div.innerHTML = `<div class="msg-meta"><span class="sender">You</span></div><div class="msg-body">${escapeHtml(text)}</div>`;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function addBotBubble(data) {
+      const v = data.verification;
+      const cls = statusClass(v.status);
+      const redactions = (data.trace && data.trace.redactions) ? data.trace.redactions : [];
+      const redactionBadge = redactions.length
+        ? `<span class="badge privacy">PII Masked (${redactions.length})</span>`
+        : "";
+      const apiBadge = data.api_status === "fallback"
+        ? `<span class="badge caution">Offline Fallback</span>`
+        : `<span class="badge info">GroqCloud</span>`;
+      const noteHtml = data.api_note
+        ? `<div class="msg-note">${escapeHtml(data.api_note)}</div>`
+        : "";
+      const flagsHtml = (v.flags && v.flags.length)
+        ? `<div class="msg-warning"><strong>Guard Warning:</strong> ${v.flags.map(escapeHtml).join(" | ")}</div>`
+        : "";
+
+      const div = document.createElement("div");
+      div.className = "msg bot";
+      div.innerHTML = `
+        <div class="msg-meta">
+          <span class="sender">GCEM Assistant</span>
+          <span class="badge ${cls}">${escapeHtml(v.status)} ${v.score}%</span>
+          ${redactionBadge}
+          ${apiBadge}
+        </div>
+        <div class="msg-body">${formatMessage(data.reply)}</div>
+        ${flagsHtml}
+        ${noteHtml}
+      `;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function addErrorBubble(errMsg) {
+      const div = document.createElement("div");
+      div.className = "msg bot";
+      div.innerHTML = `<div class="msg-meta"><span class="sender">System</span><span class="badge low">ERROR</span></div><div class="msg-body">${escapeHtml(errMsg)}</div>`;
+      chatLog.appendChild(div);
+      chatLog.scrollTop = chatLog.scrollHeight;
+    }
+
+    function renderTrace(data) {
+      const t = data.trace;
+      const v = data.verification;
+      let html = "";
+
+      // Card 1: CO1 Agent + Privacy + Memory
+      const redactionList = t.redactions.length
+        ? t.redactions.map(r => `<span class="tag-pill">${escapeHtml(r.type)} &rarr; ${escapeHtml(r.placeholder)}</span>`).join(" ")
+        : `<span class="muted">None detected</span>`;
+      const profileEntries = Object.entries(t.memory_profile || {});
+      const profileHtml = profileEntries.length
+        ? profileEntries.map(([k, val]) => `<div><span class="kv-key">${escapeHtml(k)}:</span> ${escapeHtml(JSON.stringify(val))}</div>`).join("")
+        : `<span class="muted">No student facts saved yet</span>`;
+
+      html += `
+        <div class="trace-card">
+          <h3>CO1 &bull; Agent, Privacy &amp; Memory</h3>
+          <div class="row"><strong>Intent:</strong> <span class="intent-tag">${escapeHtml(t.intent)}</span></div>
+          <div class="row"><strong>Sent to API:</strong> <code class="block-code">${escapeHtml(t.redacted_query)}</code></div>
+          <div class="row"><strong>PII Masked:</strong> ${redactionList}</div>
+          <div class="row"><strong>Memory Compaction:</strong> Kept ${t.compaction.sent_turns}/${t.compaction.raw_turns} turns (${t.compaction.saved_pct}% smaller, ~${t.compaction.est_tokens_saved} tokens saved)</div>
+          <div class="row"><strong>Active Facts:</strong><div class="kv-box">${profileHtml}</div></div>
+        </div>
+      `;
+
+      // Card 2: CO2 vs CO3 Search Comparison
+      if (t.search) {
+        const { bfs, dfs, astar } = t.search;
+        const astarSteps = (astar.trace || []).map(s => `
+          <tr>
+            <td>${s.step}</td>
+            <td>${escapeHtml(s.node)}</td>
+            <td>${s.g}</td>
+            <td>${s.h}</td>
+            <td><strong>${s.f}</strong></td>
+          </tr>
+        `).join("");
+
+        html += `
+          <div class="trace-card">
+            <h3>CO2 vs CO3 &bull; Search Comparison</h3>
+            <table class="mini-table">
+              <thead><tr><th>Algo</th><th>Nodes</th><th>Match</th></tr></thead>
+              <tbody>
+                <tr><td>BFS (CO2)</td><td>${bfs.nodes_explored}</td><td>${escapeHtml(bfs.node_id || "-")}</td></tr>
+                <tr><td>DFS (CO2)</td><td>${dfs.nodes_explored}</td><td>${escapeHtml(dfs.node_id || "-")}</td></tr>
+                <tr class="highlight-row"><td><strong>A* (CO3)</strong></td><td><strong>${astar.nodes_explored}</strong></td><td><strong>${escapeHtml(astar.node_id || "-")}</strong></td></tr>
+              </tbody>
+            </table>
+            <div class="row small"><strong>A* Path:</strong> ${escapeHtml((astar.path || []).join(" → "))}</div>
+            ${astarSteps ? `
+              <table class="mini-table compact">
+                <thead><tr><th>#</th><th>Node</th><th>g</th><th>h</th><th>f</th></tr></thead>
+                <tbody>${astarSteps}</tbody>
+              </table>
+            ` : ""}
+          </div>
+        `;
+      }
+
+      // Card 3: CO4 & CO5 FOL Reasoning
+      if (t.reasoning) {
+        const r = t.reasoning;
+        const badgeCls = r.proved ? "verified" : "low";
+        const proofBlock = (r.proof_lines && r.proof_lines.length)
+          ? `<pre class="proof-pre">${escapeHtml(r.proof_lines.join("\n"))}</pre>`
+          : "";
+        const missBlock = (r.missing && r.missing.length)
+          ? `<div class="row small"><strong>Missing:</strong><ul>${r.missing.map(m => `<li>${escapeHtml(m)}</li>`).join("")}</ul></div>`
+          : "";
+        const factsBlock = (r.dynamic_facts && r.dynamic_facts.length)
+          ? `<div class="row small"><strong>Injected Facts:</strong> <code>${escapeHtml(r.dynamic_facts.join(", "))}</code></div>`
+          : "";
+        const extraBlock = (r.extra_queries || []).map(eq => {
+          const eqCls = eq.proved ? "verified" : "low";
+          const eqProof = (eq.proof_lines && eq.proof_lines.length)
+            ? `<pre class="proof-pre">${escapeHtml(eq.proof_lines.join("\n"))}</pre>`
+            : "";
+          return `<div class="row small"><strong>Derived Check:</strong> <code>${escapeHtml(eq.goal)}</code> <span class="badge ${eqCls}">${eq.proved ? "PROVED" : "NOT PROVED"}</span>${eqProof}</div>`;
+        }).join("");
+
+        html += `
+          <div class="trace-card">
+            <h3>CO4 &amp; CO5 &bull; FOL &amp; Backward Chaining</h3>
+            <div class="row"><strong>Goal:</strong> <code>${escapeHtml(r.goal)}</code> <span class="badge ${badgeCls}">${r.proved ? "PROVED" : "NOT PROVED"}</span></div>
+            <div class="row small">${escapeHtml(r.summary)}</div>
+            ${factsBlock}
+            ${missBlock}
+            ${proofBlock}
+            ${extraBlock}
+          </div>
+        `;
+      }
+
+      // Card 4: CO5 Multi-Step Planning
+      if (t.planning && t.planning.found) {
+        const p = t.planning;
+        const doneTxt = p.initial_state.length ? p.initial_state.join(", ") : "none";
+        const stepsHtml = p.steps.map(s => `<li>${escapeHtml(s.description)} <code class="tiny">${escapeHtml(s.action)}</code></li>`).join("");
+
+        html += `
+          <div class="trace-card">
+            <h3>CO5 &bull; STRIPS Multi-Step Planner</h3>
+            <div class="row"><strong>Workflow:</strong> ${escapeHtml(p.title)}</div>
+            <div class="row small"><strong>Already Done:</strong> ${escapeHtml(doneTxt)} &bull; <strong>States Explored:</strong> ${p.states_explored}</div>
+            <ol class="plan-list">${stepsHtml}</ol>
+          </div>
+        `;
+      }
+
+      // Card 5: Confidence Verification & Guard
+      const cls = statusClass(v.status);
+      const passedHtml = (v.checks_passed || []).map(c => `<li class="pass-item">&#10003; ${escapeHtml(c)}</li>`).join("");
+      const flagsHtml = (v.flags || []).map(f => `<li class="flag-item">&#9888; ${escapeHtml(f)}</li>`).join("");
+
+      html += `
+        <div class="trace-card">
+          <h3>Innovation 3 &bull; Verification Guard</h3>
+          <div class="row">
+            <span class="badge ${cls}">${escapeHtml(v.status)}</span>
+            <strong>Confidence: ${v.score}%</strong>
+          </div>
+          <div class="progress-track"><div class="progress-fill ${cls}" style="width:${v.score}%"></div></div>
+          <ul class="check-list">${passedHtml}${flagsHtml}</ul>
+        </div>
+      `;
+
+      traceContent.innerHTML = html;
+    }
+
+    async function sendMessage(text) {
+      const clean = text.trim();
+      if (!clean) return;
+
+      addUserBubble(clean);
+      userInput.value = "";
+      sendBtn.disabled = true;
+      sendBtn.textContent = "Thinking…";
+
+      try {
+        const resp = await fetch("/api/chat", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ message: clean, session_id: sessionId }),
+        });
+        const data = await resp.json();
+        if (!resp.ok) {
+          addErrorBubble(data.error || "Something went wrong.");
+          return;
+        }
+        sessionId = data.session_id;
+        sessionStorage.setItem(STORAGE_KEY, sessionId);
+        addBotBubble(data);
+        renderTrace(data);
+      } catch (err) {
+        addErrorBubble("Could not reach the Flask server. Make sure `python app.py` is running in VS Code.");
+      } finally {
+        sendBtn.disabled = false;
+        sendBtn.textContent = "Send";
+        userInput.focus();
+      }
+    }
+
+    chatForm.addEventListener("submit", (e) => {
+      e.preventDefault();
+      sendMessage(userInput.value);
+    });
+
+    document.querySelectorAll(".chip").forEach((chip) => {
+      chip.addEventListener("click", () => {
+        sendMessage(chip.dataset.q);
+      });
+    });
+
+    resetBtn.addEventListener("click", async () => {
+      try {
+        await fetch("/api/reset", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ session_id: sessionId }),
+        });
+      } catch (_) {}
+      chatLog.innerHTML = `
+        <div class="msg bot">
+          <div class="msg-meta"><span class="sender">GCEM Assistant</span><span class="badge verified">READY</span></div>
+          <div class="msg-body">Started a fresh chat session with empty memory. Ask a question to begin!</div>
+        </div>
+      `;
+      traceContent.innerHTML = `<div class="trace-empty">Session cleared. Send a new message to inspect CO1–CO5 internals.</div>`;
+    });
+
+    toggleTraceBtn.addEventListener("click", () => {
+      const hidden = workspace.classList.toggle("trace-hidden");
+      toggleTraceBtn.textContent = hidden ? "Show AI Trace" : "Hide AI Trace";
+    });
+  </script>
+</body>
+</html>
